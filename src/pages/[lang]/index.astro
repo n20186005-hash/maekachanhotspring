@@ -27,7 +27,7 @@ export function getStaticPaths() {
   return languagesList.map((lang) => ({ params: { lang } }));
 }
 
-const { messages } = getI18n(Astro.url);
+const { messages, lang } = getI18n(Astro.url);
 
 // FAQPage structured data — built from the localized FAQ copy so the visible
 // answers and the markup never drift apart.
@@ -57,6 +57,11 @@ const faqLd = {
   <Intro />
   <Weather />
   <Itineraries />
+  <div class="max-w-6xl mx-auto px-4 text-center my-6">
+    <a class="btn-cta btn-cta-primary" href={`/${lang}/mae-kachan-travel-map/`}>
+      {lang === 'th' ? 'แผนที่ 5 เส้นทางขับรถรอบน้ำพุร้อน' : lang === 'zh' ? '温泉周边五条自驾路线图' : 'Map of five drives around Mae Kachan'}
+    </a>
+  </div>
   <VisitorProfiles />
   <Seasons />
   <VisitorServices />

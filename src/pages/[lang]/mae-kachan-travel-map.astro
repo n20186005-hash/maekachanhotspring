@@ -1,0 +1,157 @@
+---
+import { buildAlternates, getI18n, htmlLangAttr, languages, languagesList, type Lang } from '../../i18n/ui';
+import { nearbyPlaces } from '../../data/nearbyPlaces';
+import { copy, places, routes } from '../../data/routeMap';
+import { siteConfig } from '../../config';
+
+export function getStaticPaths() {
+  return languagesList.map(lang => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const { messages } = getI18n(Astro.url);
+const f = messages.footer;
+const t = copy[lang];
+const scrollHint = {
+  th: 'เลื่อนแผนที่ไปทางซ้ายหรือขวาเพื่อดูให้ครบ หรือกด Tab ไปที่แผนที่แล้วใช้ปุ่มลูกศรซ้ายและขวา',
+  zh: '左右滑动查看完整地图，或按 Tab 键聚焦地图后使用左右方向键。',
+  en: 'Swipe sideways to see the whole map, or press Tab to focus the map and use the left and right arrow keys.'
+}[lang];
+const root = '/' + lang + '/';
+const alt = buildAlternates('mae-kachan-travel-map');
+const stops = places.map(([slug, source]) => ({
+  name: slug ? nearbyPlaces.find(p => p.slug === slug)![lang].name : t.spring,
+  href: slug ? root + 'nearby/' + slug + '/' : root,
+  source
+}));
+---
+<!doctype html>
+<html lang={htmlLangAttr(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.meta} />
+    <link rel="canonical" href={alt[lang]} />
+    {languagesList.map(l => <link rel="alternate" hreflang={l} href={alt[l]} />)}
+    <link rel="alternate" hreflang="x-default" href={alt.xDefault} />
+    <meta property="og:title" content={t.h} />
+    <meta property="og:description" content={t.meta} />
+    <meta property="og:url" content={alt[lang]} />
+    <meta property="og:image" content={siteConfig.baseUrl + '/mae-kachan-routes.svg'} />
+    <meta property="og:image:alt" content={t.map} />
+  </head>
+  <body>
+    <header>
+      <a href={root}>{t.spring}</a>
+      <nav>{languagesList.map(l => <a href={alt[l]} hreflang={l} lang={htmlLangAttr(l)} aria-current={l === lang ? 'page' : undefined}>{languages[l]}</a>)}</nav>
+    </header>
+    <main>
+      <h1>{t.h}</h1>
+      <p class="intro">{t.intro}</p>
+      <div class="atlas">
+        <figure>
+          <p class="scroll-hint" id="scroll-hint">{scrollHint}</p>
+          <div class="map-scroll" role="region" tabindex="0" aria-label={t.label} aria-describedby="scroll-hint">
+            <img width="680" height="860" src="/mae-kachan-routes.svg" alt={t.label} aria-describedby="caption" />
+          </div>
+          <figcaption id="caption">{t.map}</figcaption>
+        </figure>
+        <div>
+          <nav aria-label={t.label}>
+            {routes.map((r,i) => (
+              <a class="line" href={'#line-' + i}>
+                <b style={{backgroundColor:r.ink}}>{'ABCDE'[i]}</b>
+                <span>{t.lines[i][0]} · {t.lines[i][1]}<br/>
+                  <small>{r.stops.map(n => n+1).join(' → ')}</small>
+                </span>
+              </a>
+            ))}
+          </nav>
+          <h2>{t.index}</h2>
+          <ol>{stops.map(s => <li><a href={s.href}>{s.name}</a></li>)}</ol>
+        </div>
+      </div>
+      <p class="estimate">{t.key}</p>
+      {routes.map((r,i) => (
+        <article id={'line-' + i}>
+          <h2><b style={{backgroundColor:r.ink}}>{'ABCDE'[i]}</b> {t.lines[i][0]} · {t.lines[i][1]}</h2>
+          <p>{t.lines[i][2]}</p>
+          <ol class="visits">
+            {r.stops.map((n,j) => (
+              <li>
+                <h3><a href={stops[n].href}>{n+1} · {stops[n].name}</a></h3>
+                <strong>{j === 0 ? t.start : t.hours[j] + ' · ' + t.drive + ' ' + r.drive[j] + ' ' + t.min} · {t.stay} {r.stay[j]} {t.min}</strong>
+                <p>{t.notes[n]}</p>
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+      <section>
+        <h2>{t.tips}</h2>
+        {t.advice.map(note => <p>{note}</p>)}
+        <a href={root + 'transport/'}>{f.transport}</a> · <a href={root + 'guides/'}>{messages.header.visit}</a>
+      </section>
+      <section>
+        <h2>{t.faq}</h2>
+        {t.questions.map(([q,a]) => <div><h3>{q}</h3><p>{a}</p></div>)}
+      </section>
+      <section>
+        <h2>{t.refs}</h2>
+        <ol>{stops.map(s => <li><a href={s.source} rel="noreferrer">{s.name}</a></li>)}</ol>
+        <a href="https://www.am2026thailand.go.th/emergency-contacts" rel="noreferrer">{t.emergency}</a>
+      </section>
+    </main>
+    <footer>
+      <nav>
+        <a href={root}>{f.home}</a>
+        <a href={root + 'sources/'}>{messages.sources.title}</a>
+        <a href={root + 'legal/#privacy'}>{f.privacy}</a>
+        <a href={root + 'legal/#image-rights'}>{f.imageRightsTitle}</a>
+      </nav>
+      <p>{f.disclaimer}</p>
+      <p>{f.copyright}</p>
+    </footer>
+  </body>
+</html>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#142d1c; background:#faf8f4; font:1rem/1.7 system-ui,sans-serif; overflow-wrap:anywhere }
+  main,header,footer { width:min(68rem,92%); margin:auto }
+  header,footer nav,header nav { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem 1rem }
+  header { justify-content:space-between; border-bottom:1px solid #cad6c8; padding:1rem 0 }
+  header a,footer a { display:inline-flex; align-items:center; min-height:48px }
+  a { color:#17563d; text-underline-offset:.2em }
+  a:focus-visible { outline:3px solid #ad4c0e; outline-offset:3px }
+  [aria-current],header>a { font-weight:750 }
+  h1,h2,h3 { font-family:Georgia,serif; line-height:1.35; margin:1em 0 .4em }
+  h1 { font-size:clamp(2rem,5vw,3.6rem); max-width:24ch }
+  h2 { font-size:clamp(1.35rem,3vw,2rem) }
+  .intro { font-size:1.15rem; max-width:75ch }
+  .atlas,.visits { display:grid; gap:1.25rem; align-items:start }
+  figure,.visits { margin:0; padding:0 }
+  .atlas > * { min-width:0 }
+  figure { width:100%; max-width:100%; container-type:inline-size }
+  .map-scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain }
+  .map-scroll:focus { outline:3px solid #ad4c0e; outline-offset:3px }
+  .map-scroll img { width:100%; min-width:400px; max-width:none; height:auto; display:block }
+  .scroll-hint { margin:0 0 .75rem; font-size:.94rem; color:#465e4b }
+  @container (min-width:400px) { .scroll-hint { display:none } }
+  figcaption,small { font-size:.94rem; color:#465e4b }
+  .line { display:flex; align-items:center; gap:.85rem; padding:.55rem .25rem; border-bottom:1px solid #cad6c8; font-weight:bold; text-decoration:none }
+  .line:hover { text-decoration:underline }
+  b { display:inline-grid; place-items:center; width:2rem; height:2rem; flex:none; border-radius:.45rem; color:white; font:700 1.1rem system-ui }
+  ol { padding-inline-start:1.6rem }
+  .estimate { background:#e5edde; padding:1.2rem; border-left:.3rem solid #28563c }
+  article,section { padding:.5rem 0 1.5rem; border-bottom:1px solid #cad6c8 }
+  .visits { list-style:none; align-items:stretch }
+  .visits li { border-radius:1rem; background:white; padding:1.1rem; border:1px solid #d9e1d6; min-width:0 }
+  .visits h3 { margin-top:0 }
+  strong { font-size:.94rem; color:#764223 }
+  footer { padding:2rem 0; font-size:.95rem }
+  @media (min-width:48rem) {
+    .atlas { grid-template-columns:1fr 1fr; gap:2.5rem }
+    .visits { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  }
+</style>
